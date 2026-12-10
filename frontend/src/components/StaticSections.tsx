@@ -60,6 +60,7 @@ export function Footer() {
       <p>
         <a href="./privacy.html">Privacy</a> · <a href={REPO_URL}>Source on GitHub</a>
       </p>
+      <p>Stickify is a product of ELREYTECH SOLUTIONS LTD (RC 10062612), Lagos, Nigeria.</p>
     </footer>
   );
 }
