@@ -1,5 +1,5 @@
 import { useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
-import { looksLikeXLink } from "../lib/media";
+import { looksLikeSupportedLink } from "../lib/media";
 
 export type SourceTab = "link" | "upload";
 
@@ -10,7 +10,7 @@ interface TabsProps {
 
 export function SourceTabs({ active, onChange }: TabsProps) {
   const tabs: { id: SourceTab; label: string }[] = [
-    { id: "link", label: "Paste X link" },
+    { id: "link", label: "Paste link" },
     { id: "upload", label: "Upload file" },
   ];
   return (
@@ -35,14 +35,16 @@ export function SourceTabs({ active, onChange }: TabsProps) {
 interface LinkProps {
   value: string;
   loading: boolean;
+  /** Progress note while a link is being fetched. */
+  note?: string | null;
   onChange(value: string): void;
   onLoad(url: string): void;
 }
 
-export function LinkInput({ value, loading, onChange, onLoad }: LinkProps) {
+export function LinkInput({ value, loading, note, onChange, onLoad }: LinkProps) {
   const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData("text").trim();
-    if (looksLikeXLink(text)) {
+    if (looksLikeSupportedLink(text)) {
       e.preventDefault();
       onChange(text);
       onLoad(text);
@@ -64,7 +66,7 @@ export function LinkInput({ value, loading, onChange, onLoad }: LinkProps) {
           type="url"
           inputMode="url"
           autoComplete="off"
-          placeholder="https://x.com/someone/status/1234567890"
+          placeholder="Paste a TikTok, Instagram, X or Facebook link"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onPaste={handlePaste}
@@ -74,7 +76,7 @@ export function LinkInput({ value, loading, onChange, onLoad }: LinkProps) {
           {loading ? "Loading…" : "Load"}
         </button>
       </div>
-      <p className="hint">Works with posts that have a GIF, video or photo. Private posts can't be fetched.</p>
+      <p className="hint">{note ?? "Works with X, TikTok, Instagram, Facebook, Snapchat and more. Private posts can't be fetched."}</p>
     </div>
   );
 }

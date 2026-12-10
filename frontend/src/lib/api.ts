@@ -104,6 +104,22 @@ export async function resolveLink(url: string): Promise<MediaInfo> {
   return (await res.json()) as MediaInfo;
 }
 
+/**
+ * Fetches the video or picture behind a TikTok, Instagram, Facebook (and similar) link through
+ * our server, so it can be previewed and converted like an uploaded file, sound included.
+ */
+export async function downloadLink(url: string): Promise<File> {
+  const res = await call("/api/media/download", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  const blob = await res.blob();
+  const type = blob.type || "video/mp4";
+  const ext = type.split("/")[1]?.replace("quicktime", "mov").replace("jpeg", "jpg") ?? "mp4";
+  return new File([blob], `post.${ext}`, { type });
+}
+
 export async function stickerFromLink(url: string, mode: StickerMode, fit: StickerFit, timing: Timing): Promise<Sticker> {
   const body: Record<string, unknown> = { url, mode, fit: serverFit(fit) };
   if (timing.start != null) body.startSeconds = timing.start;

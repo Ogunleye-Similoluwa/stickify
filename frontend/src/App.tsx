@@ -8,13 +8,14 @@ import { Footer, HowTo, Hero } from "./components/StaticSections";
 import { useServerStatus } from "./hooks/useServerStatus";
 import { FitToggle } from "./components/FitToggle";
 import { MotionToggle, type Motion } from "./components/MotionToggle";
-import { ApiError, resolveLink, stickerFromFile, stickerFromLink, type Sticker, type StickerFit } from "./lib/api";
+import { ApiError, downloadLink, resolveLink, stickerFromFile, stickerFromLink, type Sticker, type StickerFit } from "./lib/api";
 import { MAX_UPLOAD_BYTES } from "./lib/config";
-import { animatedImageDuration, looksLikeXLink } from "./lib/media";
+import { animatedImageDuration, looksLikeSupportedLink, looksLikeXLink, siteName } from "./lib/media";
 import { lookupX } from "./lib/x";
 import { DEFAULT_FRAMING, type Framing } from "./lib/framing";
 import { CancelledError, StickerError, cancelConversion, canConvertInBrowser, convertInBrowser, converterReady, warmUpConverter } from "./lib/browserConvert";
 import { initialSelection, round1, timingFor, type Selection, type StickerMode } from "./lib/trim";
+import { SoundClip } from "./components/SoundClip";
 
 /** Show the "server is waking up" note if a request takes longer than this. */
 const WAKE_NOTICE_MS = 6000;
@@ -39,6 +40,9 @@ export default function App() {
   const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [linkLoading, setLinkLoading] = useState(false);
+  /** The video or picture fetched from a TikTok, Instagram (etc.) link, handled like an upload. */
+  const [linkFile, setLinkFile] = useState<File | null>(null);
+  const [linkNote, setLinkNote] = useState<string | null>(null);
 
   const [converting, setConverting] = useState(false);
   const [convertLabel, setConvertLabel] = useState("Making sticker…");
@@ -67,6 +71,7 @@ export default function App() {
     setSelection(null);
     setResolvedUrl(null);
     setMediaUrl(null);
+    setLinkFile(null);
     setFraming(DEFAULT_FRAMING);
     setMediaSize(null);
   }, []);
@@ -94,7 +99,11 @@ export default function App() {
     setFile(next);
     setError(null);
     if (!next) return;
-    const token = loadToken.current;
+    await showFile(next, loadToken.current);
+  }
+
+  /** Shows a file (an upload, or what a link fetched) in the preview. */
+  async function showFile(next: File, token: number) {
     const src = URL.createObjectURL(next);
     filePreviewUrl.current = src;
     const type = next.type || "";
@@ -119,7 +128,11 @@ export default function App() {
   async function loadLink(target: string) {
     const link = target.trim();
     if (!link) {
-      setError("Paste a link to an X post first.");
+      setError("Paste a link first.");
+      return;
+    }
+    if (!looksLikeSupportedLink(link)) {
+      setError("Paste a link to a post on X, TikTok, Instagram, Facebook, Snapchat or a similar site.");
       return;
     }
     if (link === resolvedUrl || linkLoading) return;
@@ -129,8 +142,20 @@ export default function App() {
     setLinkLoading(true);
     setClipLoading(true);
     setClip({ src: "", kind: "video", display: "image", knownDuration: null });
-    const wakeTimer = window.setTimeout(() => setWaking(true), WAKE_NOTICE_MS);
+    const viaServer = !looksLikeXLink(link);
+    if (viaServer) setLinkNote(`Getting the ${siteName(link)} video… this can take up to half a minute.`);
+    const wakeTimer = window.setTimeout(() => setWaking(server.state !== "up"), WAKE_NOTICE_MS);
     try {
+      if (viaServer) {
+        // TikTok, Instagram and the rest: our server fetches the file (sound included).
+        const fetched = await downloadLink(link);
+        if (token !== loadToken.current) return;
+        server.markUp();
+        setResolvedUrl(link);
+        setLinkFile(fetched);
+        await showFile(fetched, token);
+        return;
+      }
       // Ask X directly first (fast); fall back to our server if that doesn't work.
       const direct = await lookupX(link);
       if (token !== loadToken.current) return;
@@ -157,6 +182,7 @@ export default function App() {
       window.clearTimeout(wakeTimer);
       setWaking(false);
       setLinkLoading(false);
+      setLinkNote(null);
     }
   }
 
@@ -164,7 +190,7 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const shared = ["url", "text", "title"].map((k) => params.get(k) ?? "").join(" ");
-    const link = shared.match(/https?:\/\/\S+/g)?.find(looksLikeXLink);
+    const link = shared.match(/https?:\/\/\S+/g)?.find(looksLikeSupportedLink);
     if (link) {
       setTab("link");
       setUrl(link);
@@ -178,7 +204,7 @@ export default function App() {
     const onPaste = (e: ClipboardEvent) => {
       if ((e.target as HTMLElement | null)?.id === "url") return;
       const text = e.clipboardData?.getData("text").trim() ?? "";
-      if (looksLikeXLink(text)) {
+      if (looksLikeSupportedLink(text)) {
         setTab("link");
         setUrl(text);
         void loadLink(text);
@@ -211,6 +237,8 @@ export default function App() {
       const type = file.type || "";
       return { blob: file, still: type.startsWith("image/") && clip?.kind === "photo" };
     }
+    if (linkFile && resolvedUrl === urlInput()) return { blob: linkFile, still: clip?.kind === "photo" };
+    if (!looksLikeXLink(urlInput())) return null;
     let media = resolvedUrl === urlInput() ? mediaUrl : null;
     let kind = clip?.kind;
     if (!media) {
@@ -235,7 +263,7 @@ export default function App() {
   function stickerKey(): string | null {
     const source = tab === "upload"
       ? file && `${file.name}:${file.size}:${file.lastModified}`
-      : resolvedUrl === urlInput() && mediaUrl;
+      : resolvedUrl === urlInput() && (linkFile ? `${linkFile.size}:${resolvedUrl}` : mediaUrl);
     if (!source) return null;
     const timing = timingFor(duration ? selection : null, mode);
     return [tab, source, mode, fit, timing.start ?? "", timing.seconds ?? "",
@@ -279,8 +307,15 @@ export default function App() {
     let serverRequest: () => Promise<Sticker>;
     if (tab === "link") {
       const link = urlInput();
-      if (!link) return setError("Paste a link to an X post first.");
-      serverRequest = () => stickerFromLink(link, mode, fit, link === resolvedUrl ? timing : {});
+      if (!link) return setError("Paste a link first.");
+      if (!looksLikeXLink(link)) {
+        // Fetched links convert like uploads; load the post first if that hasn't happened yet.
+        if (!linkFile || link !== resolvedUrl) return void loadLink(link);
+        const fetched = linkFile;
+        serverRequest = () => stickerFromFile(fetched, mode, fit, timing);
+      } else {
+        serverRequest = () => stickerFromLink(link, mode, fit, link === resolvedUrl ? timing : {});
+      }
     } else {
       if (!file) return setError("Choose a GIF, video or image first.");
       if (file.size > MAX_UPLOAD_BYTES) return setError("That file is over 25 MB. Try a shorter clip.");
@@ -354,7 +389,7 @@ export default function App() {
 
           <form id="form" noValidate onSubmit={submit}>
             {tab === "link" ? (
-              <LinkInput value={url} loading={linkLoading} onChange={changeUrl} onLoad={(link) => void loadLink(link)} />
+              <LinkInput value={url} loading={linkLoading} note={linkNote} onChange={changeUrl} onLoad={(link) => void loadLink(link)} />
             ) : (
               <FileDrop file={file} onFile={(f) => void previewFile(f)} />
             )}
@@ -386,6 +421,15 @@ export default function App() {
               <span className="spinner" aria-hidden="true" />
             </button>
             {error && <p className="error" id="error" role="alert">{error}</p>}
+            {clipSettled && clip?.kind === "video" && !converting && (
+              <SoundClip
+                getSource={sourceForBrowser}
+                options={{
+                  mode: "animated", fit, start: timingFor(duration ? selection : null, "animated").start ?? 0,
+                  seconds: timingFor(duration ? selection : null, "animated").seconds ?? null, framing, sourceSize: mediaSize,
+                }}
+              />
+            )}
             {waking && (
               <p className="wake" id="wake">The server was asleep and is waking up. The first sticker can take up to a minute.</p>
             )}

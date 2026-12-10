@@ -4,7 +4,7 @@ import { DEFAULT_FRAMING } from "./framing";
 import { NativeStickerError, UnsupportedSource, convertNative, nativeSupported, warmPool } from "./native";
 import {
   ANIMATED_STEPS, MAX_ANIMATED_BYTES, MAX_STATIC_BYTES, STATIC_QUALITIES, animatedArgs, clampSeconds,
-  firstStep, prepareArgs, preparedFps, staticArgs, stepsToSkip, type PlanOptions,
+  firstStep, prepareArgs, preparedFps, soundClipArgs, staticArgs, stepsToSkip, type PlanOptions,
 } from "./plan";
 
 /**
@@ -187,6 +187,35 @@ async function convertWith(ffmpeg: FFmpeg, source: Blob, opts: PlanOptions, stil
   } finally {
     await cleanUp(ffmpeg, files);
   }
+}
+
+/**
+ * Makes a square MP4 of the selected part with its original sound, for WhatsApp's sticker maker
+ * (WhatsApp can't receive ready-made sound stickers from other apps). Uses ffmpeg.wasm.
+ */
+export function soundClipInBrowser(source: Blob, opts: PlanOptions): Promise<Blob> {
+  const job = queue.then(async () => {
+    const ffmpeg = await load();
+    busy = true;
+    cancelled = false;
+    const input = inputName(source.type);
+    const files = [input, "clip.mp4"];
+    try {
+      await ffmpeg.writeFile(input, new Uint8Array(await source.arrayBuffer()));
+      await run(ffmpeg, soundClipArgs(input, "clip.mp4", opts));
+      const out = await sizeOf(ffmpeg, "clip.mp4");
+      if (!out || out.length === 0) throw new StickerError("Couldn't make the clip. Try a different part of the video.");
+      return new Blob([out.slice().buffer as ArrayBuffer], { type: "video/mp4" });
+    } catch (err) {
+      if (cancelled) throw new CancelledError("Stopped");
+      throw err;
+    } finally {
+      busy = false;
+      await cleanUp(ffmpeg, files).catch(() => {});
+    }
+  });
+  queue = job.catch(() => {});
+  return job;
 }
 
 function asSticker(data: Uint8Array, mode: Sticker["mode"]): Sticker {

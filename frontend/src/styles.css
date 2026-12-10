@@ -570,3 +570,14 @@ code { font-size: .92em; background: var(--surface-2); border: 1px solid var(--l
   z-index: 10;
 }
 .top { position: relative; z-index: 20; }
+
+/* "Save clip with sound" (WhatsApp sound stickers) */
+.sound-clip {
+  margin-top: 14px;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.sound-clip .ghost {
+  padding: 10px 14px;
+}

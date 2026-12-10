@@ -19,7 +19,8 @@ class StickerServiceTest {
             mock(FfmpegConverter.class),
             mock(XMediaResolver.class),
             new StickerProperties("ffmpeg", 500_000, 100_000, 10, 6, 25L * 1024 * 1024, 2,
-                    Duration.ofSeconds(60), List.of("*"), 30, Duration.ofMinutes(10), "https://api.fxtwitter.com"));
+                    Duration.ofSeconds(60), List.of("*"), 30, Duration.ofMinutes(10), "https://api.fxtwitter.com",
+                    "yt-dlp", Duration.ofSeconds(120)));
 
     @Test
     void defaultsToTheWholeClipUpToTheMaximum() {

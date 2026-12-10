@@ -16,4 +16,14 @@ if [ "$WHATSAPP_MODE" = "linked" ]; then
   ) &
 fi
 
+# Sites change often, so keep yt-dlp current: update now and then once a day.
+if [ -x ./bin/yt-dlp ]; then
+  (
+    while true; do
+      ./bin/yt-dlp -U >/dev/null 2>&1 || true
+      sleep 86400
+    done
+  ) &
+fi
+
 exec java $JAVA_OPTS -jar app.jar

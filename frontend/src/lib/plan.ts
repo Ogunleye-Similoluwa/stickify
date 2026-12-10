@@ -105,3 +105,19 @@ export function staticArgs(input: string, output: string, opts: PlanOptions, qua
     "-compression_level", String(COMPRESSION_LEVEL), "-an", output,
   ];
 }
+
+/**
+ * A short square MP4 with the original sound, for WhatsApp's own sticker maker, which can
+ * turn a video into a sound sticker. Same trim and framing as the sticker.
+ */
+export function soundClipArgs(input: string, output: string, opts: PlanOptions): string[] {
+  return [
+    ...seekArgs(opts.start, input),
+    "-t", fixed(clampSeconds(opts.seconds)),
+    "-map", "0:v:0", "-map", "0:a:0?",
+    "-vf", `fps=30,${filterFor(opts)},format=yuv420p`,
+    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
+    "-c:a", "aac", "-b:a", "128k", "-ac", "2",
+    "-movflags", "+faststart", output,
+  ];
+}

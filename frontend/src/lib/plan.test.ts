@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { animatedArgs, clampSeconds, firstStep, prepareArgs, sizeFilter, staticArgs, stepsToSkip } from "./plan";
+import { animatedArgs, clampSeconds, firstStep, prepareArgs, sizeFilter, soundClipArgs, staticArgs, stepsToSkip } from "./plan";
 
 describe("conversion plan", () => {
   it("starts long clips lower on the ladder", () => {
@@ -34,5 +34,14 @@ describe("conversion plan", () => {
     expect(animatedArgs("pre.mkv", "out.webp", [10, 35])).toEqual(expect.arrayContaining(["-vf", "fps=10", "-q:v", "35"]));
     expect(staticArgs("in", "out.webp", opts, 90, true)).not.toContain("-ss");
     expect(staticArgs("in", "out.webp", opts, 90, false)).toContain("-ss");
+  });
+});
+
+describe("soundClipArgs", () => {
+  it("keeps the sound, trims and frames like the sticker", () => {
+    const args = soundClipArgs("input.mp4", "clip.mp4", { mode: "animated", fit: "fill", start: 2, seconds: 4 });
+    expect(args).toEqual(expect.arrayContaining(["-ss", "2.00", "-t", "4.00", "-c:a", "aac", "-c:v", "libx264"]));
+    expect(args).toContain("0:a:0?");
+    expect(args.at(-1)).toBe("clip.mp4");
   });
 });

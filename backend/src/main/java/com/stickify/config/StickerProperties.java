@@ -21,6 +21,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param rateLimitRequests   requests one client may make per window
  * @param rateLimitWindow     length of the rate-limit window
  * @param linkResolverBaseUrl base URL of the public embed API used to look up X posts
+ * @param ytDlpPath           path or command name of yt-dlp, used for TikTok, Instagram and other links
+ * @param downloadTimeout     how long one link download may take
  */
 @ConfigurationProperties(prefix = "stickify")
 public record StickerProperties(
@@ -35,5 +37,7 @@ public record StickerProperties(
         @DefaultValue("*") List<String> allowedOrigins,
         @DefaultValue("30") int rateLimitRequests,
         @DefaultValue("10m") Duration rateLimitWindow,
-        @DefaultValue("https://api.fxtwitter.com") String linkResolverBaseUrl) {
+        @DefaultValue("https://api.fxtwitter.com") String linkResolverBaseUrl,
+        @DefaultValue("yt-dlp") String ytDlpPath,
+        @DefaultValue("120s") Duration downloadTimeout) {
 }

@@ -8,7 +8,7 @@ export function Hero() {
         <span className="accent">WhatsApp sticker</span>.
       </h1>
       <p className="lede">
-        Paste a link to an X post or upload a GIF, video or image, trim the part you want, and get a 512×512 sticker
+        Paste a link from TikTok, Instagram, X, Facebook or Snapchat, or upload a GIF, video or image, trim the part you want, and get a 512×512 sticker
         that fits WhatsApp's size limits.
       </p>
     </section>
@@ -35,10 +35,17 @@ export function HowTo() {
           </p>
         </li>
         <li>
+          <h3>Stickers with sound</h3>
+          <p>
+            Tap <strong>Save clip with sound</strong>, then in WhatsApp open the sticker tray, tap <strong>Create</strong>, pick the
+            clip and choose <strong>Add sound → Original sound</strong>. Needs the latest WhatsApp.
+          </p>
+        </li>
+        <li>
           <h3>Install it</h3>
           <p>
-            Tap <strong>Install app</strong> (or <strong>Add to Home Screen</strong> on iPhone). On Android you can then share an
-            X post straight to Stickify from the X app.
+            Tap <strong>Install app</strong> (or <strong>Add to Home Screen</strong> on iPhone). On Android you can then share a
+            post straight to Stickify from TikTok, Instagram or X.
           </p>
         </li>
       </ol>
@@ -49,7 +56,7 @@ export function HowTo() {
 export function Footer() {
   return (
     <footer className="foot">
-      <p>Only convert media you have the right to use. Stickers are made on your device; files go to our server only if your browser can't convert them, and are deleted right after.</p>
+      <p>Only convert media you have the right to use. Stickers are made on your device. Links from TikTok, Instagram and similar sites are fetched by our server, and files sent to it are deleted right after.</p>
       <p>
         <a href="./privacy.html">Privacy</a> · <a href={REPO_URL}>Source on GitHub</a>
       </p>

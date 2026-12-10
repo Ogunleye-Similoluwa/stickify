@@ -31,7 +31,7 @@ class FfmpegConverterTest {
 
     private final FfmpegConverter converter = new FfmpegConverter(new StickerProperties(
             "ffmpeg", 500_000, 100_000, 10, 6, 25L * 1024 * 1024, 2, Duration.ofSeconds(60),
-            List.of("*"), 30, Duration.ofMinutes(10), "https://api.fxtwitter.com"));
+            List.of("*"), 30, Duration.ofMinutes(10), "https://api.fxtwitter.com", "yt-dlp", Duration.ofSeconds(120)));
 
     static boolean ffmpegAvailable() {
         try {

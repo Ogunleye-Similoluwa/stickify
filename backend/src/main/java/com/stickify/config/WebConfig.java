@@ -24,7 +24,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOriginPatterns(properties.allowedOrigins().toArray(String[]::new))
                 .allowedMethods("GET", "POST", "OPTIONS")
                 .allowedHeaders("*")
-                .exposedHeaders("Content-Disposition", "X-Sticker-Bytes", "X-Sticker-Mode", "X-Sticker-Quality")
+                .exposedHeaders("Content-Disposition", "X-Sticker-Bytes", "X-Sticker-Mode", "X-Sticker-Quality", "X-Media-Kind")
                 .maxAge(3600);
     }
 

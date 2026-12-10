@@ -17,6 +17,8 @@ stickify:
   allowed-origins: ${ALLOWED_ORIGINS:*}
   rate-limit-requests: ${RATE_LIMIT_REQUESTS:30}
   rate-limit-window: 10m
+  # TikTok, Instagram and other links are fetched with yt-dlp
+  yt-dlp-path: ${YT_DLP_PATH:yt-dlp}
 
 logging:
   level:
